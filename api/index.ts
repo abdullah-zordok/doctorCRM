@@ -1,3 +1,3 @@
-import { app } from "../backend/src/app";
+import { app } from "../server/app.js";
 
-export default app;
+export default { fetch: (request: Request) => app.fetch(request) };

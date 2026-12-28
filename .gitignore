@@ -21,3 +21,4 @@ _tmp_*
 *.sqlite-journal
 
 .vercel
+.data/
