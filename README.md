@@ -6,7 +6,7 @@
 
 ![شاشة الاستقبال](docs/reception.png)
 
-**جرّبه:** افتح الموقع واختر «ادخل كطبيب» أو «ادخل كموظف استقبال». تُفتح لك نسخة خاصة بمرضى وهميين وتُمسح بعد 24 ساعة.
+**جرّبه:** افتح [rifq-az.vercel.app](https://rifq-az.vercel.app) واختر «ادخل كطبيب» أو «ادخل كموظف استقبال». تُفتح لك نسخة خاصة بمرضى وهميين وتُمسح بعد 24 ساعة.
 
 ## ماذا يعمل
 
@@ -23,7 +23,7 @@
 
 ## For developers
 
-A clinic system for one doctor and a receptionist, Arabic first. React 19, Vite, Tailwind 4, a Hono API, Postgres through Drizzle. One Vercel project serves both the site and the API.
+A clinic system for one doctor and a receptionist, Arabic first. Live demo: [rifq-az.vercel.app](https://rifq-az.vercel.app). React 19, Vite, Tailwind 4, a Hono API, Postgres through Drizzle. One Vercel project serves both the site and the API.
 
 ```bash
 pnpm install

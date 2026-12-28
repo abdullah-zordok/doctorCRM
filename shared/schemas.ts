@@ -5,6 +5,9 @@ import { PAY_METHODS, STATUSES, VISIT_TYPES } from "./flow.js";
 import { latinDigits, normalizePhone } from "./text.js";
 import { isDay, toMinute } from "./time.js";
 
+// The site's security policy forbids code built from strings, so zod must not try it.
+z.config({ jitless: true });
+
 const line = (max: number) => z.string().trim().max(max, "too_long");
 const required = (max: number) => line(max).min(1, "required");
 const block = (max = 4000) => z.string().max(max, "too_long");
