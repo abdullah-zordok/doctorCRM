@@ -30,9 +30,9 @@ export async function send<T = { ok: true }>(method: "GET" | "POST" | "PUT" | "P
   return json as T;
 }
 
-/** A session that ended anywhere brings the sign-in page back. */
+/** A session that ended anywhere brings the sign-in page back, once the server confirms it is over. */
 const leaveIfSignedOut = (error: unknown) => {
-  if (error instanceof ApiProblem && error.code === "signed_out") queryClient.setQueryData(["me"], null);
+  if (error instanceof ApiProblem && error.code === "signed_out") void queryClient.invalidateQueries({ queryKey: ["me"] });
 };
 
 export const queryClient: QueryClient = new QueryClient({

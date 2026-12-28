@@ -11,26 +11,9 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.png" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <script>
-      try {
-        if (localStorage.getItem("rifq-lang") === "en") {
-          document.documentElement.lang = "en";
-          document.documentElement.dir = "ltr";
-        }
-      } catch {}
-    </script>
+    <script src="/lang.js"></script>
   </head>
   <body>
-    <!--
-      THESIS: the clinic's day is one strip of tablets that both roles watch; it refuses the row of stat cards over a table.
-      OWN-WORLD: a Gulf medicine carton. White board, bottle-green printed face, crisp corners, big names beside a solid
-      number block, tablets in foil. Pink is printed once per screen: whoever is with the doctor, or next. Red is only danger.
-      STORY: the visitor sees who is here, who is next and who has not paid, then moves a person with one press.
-      FIRST VIEWPORT: green face at the start edge; the day and a plain sentence on top; the foil strip across the full width;
-      under it the line of people with the next action on each.
-      FORM: medicine packaging, seventh of seven grounded candidates; seed 5772ff86.
-      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
-    -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

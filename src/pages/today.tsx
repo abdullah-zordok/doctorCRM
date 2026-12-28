@@ -228,8 +228,8 @@ function Row({ a, info, action, onOpen }: { a: Appointment; info: ReactNode; act
   const { name } = useLang();
   const gone = a.status === "cancelled" || a.status === "no_show";
   return (
-    <li className="flex items-center gap-2 border-b border-line pe-3 last:border-b-0">
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 px-4 py-3 text-start hover:bg-ground/60">
+    <li className="flex items-center gap-2 border-b border-line pe-3 last:border-b-0 has-[>button:first-child:hover]:bg-ground/60">
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 px-4 py-3 text-start">
         <span className="flex min-w-0 items-center gap-2">
           <span className={cx("truncate font-medium", gone && "text-ink-3 line-through")}>{name(a.patient)}</span>
           <FileBlock no={a.patient.fileNo} />

@@ -226,6 +226,15 @@ describe("a full visit", () => {
     expect(bill.payments).toHaveLength(2);
   });
 
+  it("does not sign out a request that was on its way when the role changed", async () => {
+    const b = await demo("doctor");
+    const before = b.cookie;
+    await b.post("/demo/switch", { role: "reception" });
+    expect((await b.get("/me")).body.user.role).toBe("reception");
+    b.cookie = before;
+    expect((await b.get("/today")).status).toBe(200);
+  });
+
   it("charges VAT to a non-citizen and lets a visit opened by mistake be undone", async () => {
     const b = await demo("doctor");
     const iqbal = (await b.get("/patients?q=ماريا")).body.items[0];

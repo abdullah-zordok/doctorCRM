@@ -39,20 +39,19 @@ export async function startSession(c: Context, db: Db, userId: string) {
   });
 }
 
-async function dropSession(c: Context, db: Db) {
+export async function endSession(c: Context, db: Db) {
   const token = getCookie(c, COOKIE);
   if (token) await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
-}
-
-export async function endSession(c: Context, db: Db) {
-  await dropSession(c, db);
   deleteCookie(c, COOKIE, { path: "/" });
 }
 
-/** Swaps the current session for another person's (the demo's two roles). */
+/**
+ * Hands the current session to another person (the demo's two roles). The session itself stays,
+ * so a request already on its way when the role changes is not answered with "signed out".
+ */
 export async function switchSession(c: Context, db: Db, userId: string) {
-  await dropSession(c, db);
-  await startSession(c, db, userId);
+  const token = getCookie(c, COOKIE);
+  if (token) await db.update(sessions).set({ userId }).where(eq(sessions.tokenHash, hashToken(token)));
 }
 
 export async function findActor(c: Context, db: Db) {
