@@ -24,6 +24,13 @@ describe("assistant", () => {
     expect(facts()).toContain("البنسلين");
   });
 
+  it("tells how long each person has waited, with names in the language of the question", async () => {
+    const b = await demo("reception");
+    answer = '{"answer":"ok","booking":null}';
+    await b.post("/assistant", { message: "Who is waiting?", lang: "en" });
+    expect(facts()).toMatch(/Noura Saad Alotaibi \(.*ينتظر منذ \d+ دقيقة/);
+  });
+
   it("never hands the receptionist medical notes", async () => {
     const b = await demo("reception");
     answer = '{"answer":"خاص بالطبيب","booking":null}';
@@ -38,6 +45,7 @@ describe("assistant", () => {
     answer = '{"answer":"جاهز للتأكيد","booking":{"patient":"P1","slot":"S5","type":"follow_up"}}';
     const r = await b.post("/assistant", { message: "احجز لريم القحطاني مراجعة بكرة" });
     expect(r.body.offer).toMatchObject({ kind: "booking", type: "follow_up", nameEn: "Reem Khalid Alqahtani" });
+    expect(facts()).toMatch(/S\d+: غدًا، .* \((فجر|صباح|ظهر|عصر|مساء)\)/);
     const before = (await b.get(`/patients/${r.body.offer.patientId}`)).body.appointments.length;
     answer = '{"answer":"تم","booking":{"patient":"P9","slot":"S9999"}}';
     expect((await b.post("/assistant", { message: "احجز لريم القحطاني" })).body.offer).toBeNull();
