@@ -19,7 +19,7 @@ export const hoursOf = (clinic: Clinic) => ({
 
 const paidOn = sql<number>`coalesce((select sum(y.amount) from payments y where y.invoice_id = ${invoices.id} and y.voided_at is null), 0)`;
 
-function shape(row: { a: Row; visitId: string | null; invoiceId: string | null; total: number | null; paid: number }) {
+function shape(row: { a: Row; visitId: string | null; followUpDays: number | null; signedAt: Date | null; invoiceId: string | null; total: number | null; paid: number }) {
   const { a } = row;
   return {
     id: a.id,
@@ -32,6 +32,7 @@ function shape(row: { a: Row; visitId: string | null; invoiceId: string | null; 
     startedAt: iso(a.startedAt),
     finishedAt: iso(a.finishedAt),
     visitId: row.visitId,
+    followUpDays: row.signedAt ? row.followUpDays : null,
     invoiceId: row.invoiceId,
     due: row.total === null ? 0 : row.total - Number(row.paid)
   };
@@ -40,6 +41,8 @@ function shape(row: { a: Row; visitId: string | null; invoiceId: string | null; 
 const columns = {
   a: appointments,
   visitId: visits.id,
+  followUpDays: visits.followUpDays,
+  signedAt: visits.signedAt,
   invoiceId: invoices.id,
   total: invoices.total,
   paid: paidOn

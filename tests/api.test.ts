@@ -114,6 +114,18 @@ describe("patients", () => {
 });
 
 describe("booking", () => {
+  it("lists each patient's own last visit, next booking and debt", async () => {
+    const b = await demo("reception");
+    type Row = { id: string; fileNo: number; lastVisit: string | null; nextAppointment: string | null; due: number };
+    const rows: Row[] = (await b.get("/patients")).body.items;
+    expect(rows.find((r) => r.fileNo === 1001)?.lastVisit).toBeTruthy();
+    expect(rows.some((r) => r.nextAppointment)).toBe(true);
+    const owed = new Map<string, number>();
+    for (const bill of (await b.get("/invoices?unpaid=1")).body) owed.set(bill.patient.id, (owed.get(bill.patient.id) ?? 0) + bill.due);
+    expect(owed.size).toBeGreaterThan(0);
+    for (const row of rows) expect(row.due).toBe(owed.get(row.id) ?? 0);
+  });
+
   it("books once per time and only when the clinic is open and ahead of us", async () => {
     const b = await demo("reception");
     const [first, second] = (await b.get("/patients?q=شهد")).body.items.concat((await b.get("/patients?q=أسماء")).body.items);
@@ -196,7 +208,7 @@ describe("a full visit", () => {
 
     const now: Today = (await b.get("/today")).body;
     const row = now.appointments.find((a) => a.id === noura.id)!;
-    expect(row).toMatchObject({ status: "checkout", due: 20_000 });
+    expect(row).toMatchObject({ status: "checkout", due: 20_000, followUpDays: VISIT.followUpDays });
     await b.post("/demo/switch", { role: "reception" });
     const pay = (amount: number, requestId = randomUUID()) => b.post(`/invoices/${row.invoiceId}/payments`, { amount, method: "mada", requestId });
     expect((await pay(25_000)).body).toEqual({ code: "over_due", data: { due: 20_000 } });

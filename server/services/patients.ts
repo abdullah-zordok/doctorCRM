@@ -72,9 +72,10 @@ export async function listPatients(actor: Actor, q: string, page: number) {
     actor.db
       .select({
         p: patients,
-        lastVisit: sql<string | null>`(select max(v.started_at) from visits v where v.patient_id = ${patients.id} and v.signed_at is not null)`,
-        nextAppointment: sql<string | null>`(select min(a.starts_at) from appointments a where a.patient_id = ${patients.id} and a.status = 'booked' and a.starts_at > now())`,
-        due: sql<number>`(select coalesce(sum(i.total), 0) - coalesce(sum((select coalesce(sum(y.amount), 0) from payments y where y.invoice_id = i.id and y.voided_at is null)), 0) from invoices i where i.patient_id = ${patients.id})`
+        // The outer id is written out in full: inside a subquery a bare "id" would mean the inner table's own.
+        lastVisit: sql<string | null>`(select max(v.started_at) from visits v where v.patient_id = patients.id and v.signed_at is not null)`,
+        nextAppointment: sql<string | null>`(select min(a.starts_at) from appointments a where a.patient_id = patients.id and a.status = 'booked' and a.starts_at > now())`,
+        due: sql<number>`(select coalesce(sum(i.total), 0) - coalesce(sum((select coalesce(sum(y.amount), 0) from payments y where y.invoice_id = i.id and y.voided_at is null)), 0) from invoices i where i.patient_id = patients.id)`
       })
       .from(patients)
       .where(where)

@@ -59,6 +59,8 @@ export type Appointment = {
   startedAt: string | null;
   finishedAt: string | null;
   visitId: string | null;
+  /** When the doctor wants to see the patient again. Known once the visit is signed. */
+  followUpDays: number | null;
   invoiceId: string | null;
   /** Left to pay on this visit's invoice, in halalas. */
   due: number;
