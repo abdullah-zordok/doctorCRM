@@ -65,12 +65,16 @@ export function useFormat() {
     dayLong: (day: string) => show(lang, { weekday: "long", day: "numeric", month: "long" }, noon(day)),
     dayShort: (day: string) => show(lang, { weekday: "short" }, noon(day)),
     dayMonth: (day: string) => show(lang, { day: "numeric", month: "short" }, noon(day)),
+    monthYear: (day: string) => show(lang, { month: "long", year: "numeric" }, noon(day)),
+    weekdayLetter: (i: number) => show(lang, { weekday: lang === "ar" ? "narrow" : "short" }, `2026-11-0${i + 1}T09:00:00Z`),
     monthName: (day: string) => show(lang, { month: "short" }, noon(day)),
     hijri: (day: string) => show(lang, { day: "numeric", month: "long", year: "numeric" }, noon(day), true),
     weekdayName: (i: number) => show(lang, { weekday: "long" }, `2026-11-0${i + 1}T09:00:00Z`),
     money: (halalas: number) => tx(`${formatRiyals(halalas)} ريال`, `SAR ${formatRiyals(halalas)}`),
     minutes: (n: number) =>
-      n < 60
+      n < 1
+        ? tx("أقل من دقيقة", "under a minute")
+        : n < 60
         ? tx(`${n} د`, `${n} min`)
         : tx(`${Math.floor(n / 60)} س ${n % 60 ? `${n % 60} د` : ""}`.trim(), `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ""}`.trim()),
     age: (birthDate: string) => {

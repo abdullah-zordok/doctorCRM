@@ -51,8 +51,9 @@ const get = <T>(path: string) => () => send<T>("GET", path);
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: get<Me | null>("/me"), staleTime: 60_000 });
 /** Both roles watch the same day, so it refreshes on its own. */
 export const useToday = () => useQuery({ queryKey: ["today"], queryFn: get<Today>("/today"), refetchInterval: 8_000 });
-export const usePatients = (q: string, page: number) =>
+export const usePatients = (q: string, page: number, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ["patients", q, page],
     queryFn: get<{ items: PatientRow[]; total: number; page: number; pages: number }>(`/patients?q=${encodeURIComponent(q)}&page=${page}`),
     placeholderData: (old) => old

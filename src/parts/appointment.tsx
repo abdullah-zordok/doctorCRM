@@ -65,7 +65,7 @@ export function AppointmentDialog({ appointment: a, onClose, onPay, onBook }: { 
             <AllergyTag allergies={a.patient.allergies} full />
           </div>
         )}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2.5 rounded-card border border-line px-4 py-3.5">
           {facts.map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-ink-3">{k}</dt>
@@ -74,7 +74,7 @@ export function AppointmentDialog({ appointment: a, onClose, onPay, onBook }: { 
           ))}
         </dl>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5">
           {isDoctor && today && (a.status === "arrived" || a.status === "booked") && (
             <Button look="main" busy={starting === a.id} onClick={() => start({ appointmentId: a.id })}>
               {tx("ابدأ الزيارة", "Start the visit")}
@@ -139,7 +139,7 @@ export function AppointmentDialog({ appointment: a, onClose, onPay, onBook }: { 
                     {tx("لم يحضر", "Did not come")}
                   </Button>
                 )}
-                <Button size="sm" look="quiet" className="hover:text-red" onClick={() => setSure(true)}>
+                <Button size="sm" look="quiet" className="hover:text-red-ink" onClick={() => setSure(true)}>
                   <X className="size-4" aria-hidden />
                   {tx("إلغاء الموعد", "Cancel booking")}
                 </Button>

@@ -1,34 +1,38 @@
 # Design
 
-The clinic's day is one strip of tablets that the doctor and the desk both watch.
-
-## World
-
-A Gulf medicine carton: white board, a bottle-green printed face, crisp 5px corners, a big name beside a solid number block, tablets in foil. It refuses the usual row of statistic cards over a table.
+A calm clinic desk: a white side menu, four numbers across the top, one clear next step, and a table of the day's people.
 
 ## Rules
 
-- **Pink means one thing: this person, now.** It appears at most once per screen, on whoever is with the doctor or next. An empty room is grey.
-- **Red means danger or debt only**: an allergy, a cancelled paper, money still owed, a failed save.
-- **A place has one look everywhere**: white tablet = not here yet, yellow = waiting, pink = with the doctor, blue = at the desk, pressed-out pocket = finished, dashed pocket = free to book. Each also carries an icon or a word, never colour alone.
-- **Every control is a capsule; every surface is a carton.** Fields sit between them at 8px.
-- **Cancelled things stay visible**, struck through with their reason.
+- **Every page has the same frame.** Side menu, search bar, page title with its main action, then content. Cards sit 20px apart and hold 24px of space inside.
+- **One solid blue button per area**, on the next step. Everything else is outlined, soft or plain.
 - **The next action is a verb with its result**: «تحصيل 80 ريال», not «دفع».
+- **People are rows in a table, facts are cards.** The whole row opens the person. The time spent and the phone number get their own column only when there is room.
+- **A place in the clinic has one colour everywhere**: grey = not here yet, amber = waiting, blue = with the doctor, violet = at the desk, green = finished, red = did not come. The word is always beside the colour.
+- **Red also means danger or debt**: an allergy, money still owed, a failed save. It is never decoration.
+- **Cancelled things stay visible**, struck through with their reason.
+- **Counts are written verb first in Arabic** («لم يصل 6 بعد») so the sentence is right for any number.
+
+## Layout
+
+- The side menu is 16rem. A page gets its side column from 1400px up (`side:`), 20rem wide, then 23rem from 1536px. Below that the side cards go under the table.
+- Tables answer to their card, not the window (`@container`): below 48rem a table turns into a list.
+- On a phone the menu becomes a bottom bar, and the assistant sits in the header.
 
 ## Tokens (`src/styles.css`)
 
 | Token | Value | Use |
 |---|---|---|
-| `ground` / `carton` | `#edf2ee` / `#ffffff` | page / surfaces |
-| `ink`, `ink-2`, `ink-3` | `#12261e`, `#42544a`, `#596b61` | text, from strongest to quietest. `ink-3` only on white or `ground` |
-| `green`, `green-deep`, `green-soft` | `#0e5a43`, `#0a4634`, `#dcebe3` | the printed face, main action, soft action |
-| `now`, `wait`, `desk`, `foil` | `#ffb3c1`, `#ffd25e`, `#a9d3f5`, `#dbe3de` | places on the day |
-| `red`, `red-soft` | `#b3181d`, `#fdeceb` | danger, debt |
-| `chart` | `#12805a` | chart bars |
+| `ground` / `card` | `#f6f8fb` / `#ffffff` | page / surfaces |
+| `ink`, `ink-2`, `ink-3` | `#0f1b33`, `#44516a`, `#5d6a82` | text, from strongest to quietest |
+| `line`, `line-2`, `mute` | `#e7ebf2`, `#d2d9e5`, `#eef1f6` | card edges, field edges, quiet fills |
+| `brand`, `brand-deep`, `brand-soft`, `brand-ink` | `#155eef`, `#0f4cc8`, `#edf3ff`, `#1249b8` | main action, its hover, soft fills, links |
+| `wait`, `desk`, `done`, `red` | amber, violet, green, red | places and warnings, each with a `-soft` fill and an `-ink` text colour |
+| `radius-card` / `radius-field` | 14px / 10px | cards / buttons and fields |
 
 ## Type
 
-Rubik (variable, Arabic and Latin in one family). Patient names are the largest thing on any screen about a patient. Latin digits in both languages. Amounts use tabular figures; text does not, because tabular brackets come out too wide.
+IBM Plex Sans Arabic, which carries both scripts. Weights 400 to 700. Latin digits in both languages, tabular where numbers stack. In a headline amount the number leads and the currency steps back (`BigMoney`).
 
 ## Direction
 
@@ -36,4 +40,4 @@ Arabic first, right to left, with a full English mirror. Measurements such as `5
 
 ## Motion
 
-One moment: a tablet presses in when its patient moves to another place. Dialogs rise 10px. All of it stops under reduced motion.
+Only answers to an action: dialogs rise 8px, bars settle, a hovered row tints. All of it stops under reduced motion.

@@ -35,18 +35,16 @@ function Sheet({ title, no, date, patient, children, foot }: { title: string; no
         </Button>
       </div>
       <article className="mx-auto flex min-h-[190mm] w-full max-w-[148mm] flex-col bg-white p-[9mm] shadow-lift print:min-h-[188mm] print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-4 border-b-2 border-green pb-4">
+        <header className="flex items-start justify-between gap-4 border-b-2 border-brand pb-4">
           <div>
-            <p className="text-xl leading-tight font-bold text-green">{name(clinic)}</p>
+            <p className="text-xl leading-tight font-bold text-brand-ink">{name(clinic)}</p>
             <p className="text-sm">{lang === "ar" ? clinic.specialtyAr : clinic.specialtyEn}</p>
             <p className="text-sm text-ink-2">
               {lang === "ar" ? clinic.addressAr : clinic.addressEn}
               {clinic.phone && <>{f.sep}<Ltr>{clinic.phone}</Ltr></>}
             </p>
           </div>
-          <span className="grid size-12 shrink-0 place-items-center rounded-carton bg-green [print-color-adjust:exact]">
-            <Mark className="size-9" />
-          </span>
+          <Mark className="size-12 shrink-0 [print-color-adjust:exact]" />
         </header>
         <div className="flex items-baseline justify-between py-4">
           <h1 className="text-2xl font-semibold">
@@ -58,7 +56,7 @@ function Sheet({ title, no, date, patient, children, foot }: { title: string; no
             {f.hijri(dayOf(date))}
           </p>
         </div>
-        <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1 rounded-carton border border-line-2 px-4 py-3 text-sm">
+        <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1 rounded-field border border-line-2 px-4 py-3 text-sm">
           <p>
             <dt className="inline text-ink-3">{tx("المريض", "Patient")}: </dt>
             <dd className="inline font-semibold">{name(patient)}</dd>
@@ -90,7 +88,7 @@ function Sheet({ title, no, date, patient, children, foot }: { title: string; no
 
 const Wait = ({ error }: { error: unknown }) => {
   const { tx } = useLang();
-  return <div className="mx-auto max-w-[148mm] p-6">{error ? <p className="text-red">{problemText(error, tx)}</p> : <Loading rows={8} />}</div>;
+  return <div className="mx-auto max-w-[148mm] p-6">{error ? <p className="text-red-ink">{problemText(error, tx)}</p> : <Loading rows={8} />}</div>;
 };
 
 export function PrintRx() {
@@ -120,9 +118,9 @@ export function PrintRx() {
         </footer>
       }
     >
-      {r.voidedAt && <p className="mb-4 rounded-carton border-2 border-red px-4 py-2 text-lg font-bold text-red">{tx("وصفة ملغاة", "Cancelled prescription")}: {r.voidReason}</p>}
+      {r.voidedAt && <p className="mb-4 rounded-field border-2 border-red px-4 py-2 text-lg font-bold text-red-ink">{tx("وصفة ملغاة", "Cancelled prescription")}: {r.voidReason}</p>}
       {patient.allergies.length > 0 && (
-        <p className="mb-4 font-semibold text-red">
+        <p className="mb-4 font-semibold text-red-ink">
           {tx("حساسية من", "Allergic to")}: {patient.allergies.map(f.allergy).join(f.sep)}
         </p>
       )}
@@ -176,7 +174,7 @@ export function PrintReceipt() {
           <Money halalas={i.vat} />
         </p>
       )}
-      <p className={`${row} mt-1 border-t-2 border-green pt-3 text-xl font-semibold`}>
+      <p className={`${row} mt-1 border-t-2 border-brand pt-3 text-xl font-semibold`}>
         <span>{tx("على المريض", "Patient pays")}</span>
         <Money halalas={i.total} />
       </p>

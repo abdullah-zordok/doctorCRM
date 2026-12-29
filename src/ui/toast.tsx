@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {list.map((t) => (
           <p
             key={t.id}
-            className={cx("flex items-start gap-2.5 rounded-carton px-4 py-3 font-medium text-white shadow-sheet", t.bad ? "bg-red" : "bg-ink")}
+            className={cx("flex items-start gap-2.5 rounded-card px-4 py-3 font-medium text-white shadow-sheet", t.bad ? "bg-red" : "bg-ink")}
             style={{ animation: "toast-in 180ms var(--ease-out-soft)" }}
           >
             {t.bad ? <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden /> : <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden />}

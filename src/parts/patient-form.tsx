@@ -125,7 +125,7 @@ export function PatientDialog({
     >
       <form id="patient-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
         {problem && Object.keys(errors).length === 0 && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-red-soft px-4 py-3 font-medium text-red">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-red-soft px-4 py-3 font-medium text-red-ink">
             {problemText(problem, tx)}
             {same && onSaved && (
               <Button
@@ -164,9 +164,9 @@ export function PatientDialog({
         {!file && (
           <div className="flex flex-col gap-3">
             {allergies.map((a, i) => (
-              <div key={i} className="relative rounded-field border border-line bg-ground/60 p-4 pe-12">
+              <div key={i} className="relative rounded-card border border-line bg-ground p-4 pe-13">
                 <AllergyFields value={a} onChange={(next) => setAllergies((old) => old.map((x, j) => (j === i ? next : x)))} />
-                <button type="button" className="absolute end-1.5 top-1.5 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-ink/8" aria-label={tx("حذف الحساسية", "Remove allergy")} onClick={() => setAllergies((old) => old.filter((_, j) => j !== i))}>
+                <button type="button" className="absolute end-2 top-2 grid size-9 place-items-center rounded-field text-ink-2 hover:bg-mute" aria-label={tx("حذف الحساسية", "Remove allergy")} onClick={() => setAllergies((old) => old.filter((_, j) => j !== i))}>
                   <X className="size-4.5" aria-hidden />
                 </button>
               </div>

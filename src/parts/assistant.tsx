@@ -8,7 +8,7 @@ import { problemText } from "../lib/errors.js";
 import { minutesSince, TYPE, useFormat } from "../lib/format.js";
 import { type Tx, useLang } from "../lib/lang.js";
 import { useSession } from "../lib/session.js";
-import { Button, cx, Dialog, FileBlock } from "../ui/kit.js";
+import { Button, cx, Dialog, FileNo } from "../ui/kit.js";
 import { useToast } from "../ui/toast.js";
 
 type Line = { id: number; from: "me" | "rifq"; text: string; bad?: boolean; reply?: AssistantReply };
@@ -115,13 +115,13 @@ export function AssistantPanel({ patientId, onClose }: { patientId: string | nul
         )}
         <div className="flex flex-col gap-3" aria-live="polite">
           {lines.map((l) => (
-            <div key={l.id} className={cx("flex max-w-[88%] flex-col items-start gap-2.5 rounded-carton px-4 py-2.5", l.from === "me" ? "self-end bg-green text-white" : l.bad ? "self-start bg-red-soft text-red" : "self-start bg-ground")}>
+            <div key={l.id} className={cx("flex max-w-[88%] flex-col items-start gap-2.5 rounded-card px-4 py-2.5", l.from === "me" ? "self-end bg-brand text-white" : l.bad ? "self-start bg-red-soft text-red-ink" : "self-start bg-ground")}>
               <p className="whitespace-pre-line">{l.text}</p>
               {l.reply && <Extras reply={l.reply} onClose={onClose} />}
             </div>
           ))}
           {busy && (
-            <p role="status" className="flex items-center gap-2 self-start rounded-carton bg-ground px-4 py-2.5 text-ink-2">
+            <p role="status" className="flex items-center gap-2 self-start rounded-card bg-ground px-4 py-2.5 text-ink-2">
               <LoaderCircle className="size-4 animate-spin" aria-hidden />
               {tx("لحظة", "One moment")}
             </p>
@@ -150,7 +150,7 @@ function Extras({ reply, onClose }: { reply: AssistantReply; onClose: () => void
   return (
     <>
       {reply.allergy && (
-        <p className="rounded-[3px] bg-red px-3 py-1.5 font-semibold text-white">
+        <p className="rounded-field bg-red px-3 py-2 font-medium text-white">
           {tx(`تنبيه: عند ${reply.allergy.nameAr} حساسية من ${reply.allergy.substance}، و${reply.allergy.drugAr} منها.`, `Warning: ${name(reply.allergy)} is allergic to ${reply.allergy.substance}, and ${reply.allergy.drugEn} belongs to it.`)}
         </p>
       )}
@@ -158,9 +158,9 @@ function Extras({ reply, onClose }: { reply: AssistantReply; onClose: () => void
       {reply.patients.length > 0 && (
         <span className="flex flex-wrap gap-2">
           {reply.patients.map((p) => (
-            <Link key={p.id} to={`/patients/${p.id}`} onClick={onClose} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line-2 bg-carton px-3 text-sm font-medium hover:border-ink-3">
+            <Link key={p.id} to={`/patients/${p.id}`} onClick={onClose} className="inline-flex min-h-9 items-center gap-2 rounded-field border border-line-2 bg-card px-3 text-sm font-medium hover:border-ink-3">
               {lang === "ar" ? p.nameAr : p.nameEn || p.nameAr}
-              <FileBlock no={p.fileNo} />
+              <FileNo no={p.fileNo} className="text-ink-3" />
             </Link>
           ))}
         </span>
@@ -178,7 +178,7 @@ function Offer({ offer }: { offer: BookingOffer }) {
     () => say(tx("حُجز الموعد", "Booked"))
   );
   return (
-    <div className="flex w-full flex-col gap-2 rounded-field border border-line-2 bg-carton p-3">
+    <div className="flex w-full flex-col gap-2 rounded-field border border-line-2 bg-card p-3">
       <p>
         <strong className="font-semibold">{name(offer)}</strong>{f.sep}{f.pair(TYPE[offer.type])}
         <br />

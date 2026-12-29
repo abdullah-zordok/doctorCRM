@@ -1,4 +1,4 @@
-import { Check, CloudOff, LoaderCircle, Printer, Sparkles } from "lucide-react";
+import { ArrowRight, Check, CloudOff, LoaderCircle, NotebookPen, Plus, Printer, Sparkles } from "lucide-react";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dayOf } from "../../shared/time.js";
@@ -13,7 +13,7 @@ import { FollowUpButton, useStartVisit } from "../parts/appointment.js";
 import { BookingDialog, type BookingStart } from "../parts/booking.js";
 import { emptyItem, isBlocked, type RxDraft, RxEditor, writtenItems } from "../parts/rx-editor.js";
 import { RxLine } from "../parts/rx-line.js";
-import { AllergyTag, Button, buttonClass, cx, Dialog, Field, FileBlock, Loading } from "../ui/kit.js";
+import { AllergyTag, Avatar, Button, buttonClass, Card, chip, cx, Dialog, Field, FileNo, Loading, pill } from "../ui/kit.js";
 import { useToast } from "../ui/toast.js";
 import { VisitCard } from "./patient.js";
 
@@ -21,46 +21,63 @@ export default function VisitPage() {
   const { id = "" } = useParams();
   const { tx } = useLang();
   const visit = useVisit(id);
-  if (visit.isError && !visit.data) return <p className="rounded-carton bg-carton p-6 text-red">{problemText(visit.error, tx)}</p>;
+  if (visit.isError && !visit.data) {
+    return (
+      <Card>
+        <p className="text-red-ink">{problemText(visit.error, tx)}</p>
+      </Card>
+    );
+  }
   if (!visit.data) {
     return (
-      <div className="rounded-carton bg-carton">
+      <Card flush>
         <Loading rows={9} />
-      </div>
+      </Card>
     );
   }
   const { visit: v } = visit.data;
   return v.signedAt ? <Signed key={`${id}-signed`} page={visit.data} /> : <Editor key={id} page={visit.data} onReload={() => visit.refetch()} />;
 }
 
-function PatientHead({ page, children }: { page: Page; children?: ReactNode }) {
+/** Stays at the top while the doctor writes, so the allergy and the save state are always in sight. */
+function PatientHead({ page, tag, children }: { page: Page; tag: ReactNode; children?: ReactNode }) {
   const { tx, name } = useLang();
   const f = useFormat();
   const { patient: p, visit: v } = page;
   return (
-    <header className="overflow-hidden rounded-carton bg-carton">
-      {!v.signedAt && <p className="bg-now px-5 py-2 font-semibold sm:px-7">{tx("عندك الآن", "With you now")}</p>}
-      <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:px-7">
-        <div className="flex flex-col items-start gap-2.5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-3xl leading-tight font-semibold">
-              <Link to={`/patients/${p.id}`} className="hover:underline hover:decoration-line-2 hover:underline-offset-8">
+    <header className="z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-card border border-line bg-card px-5 py-4 shadow-card sm:px-6 lg:sticky lg:top-21">
+      <div className="flex min-w-0 items-center gap-4">
+        <Avatar id={p.id} name={name(p)} className="size-14 text-base" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h1 className="text-xl leading-snug font-bold">
+              <Link to={`/patients/${p.id}`} className="hover:underline hover:decoration-line-2 hover:underline-offset-4">
                 {name(p)}
               </Link>
             </h1>
-            <FileBlock no={p.fileNo} className="!px-2 !py-1 !text-base" />
+            {tag}
+            {p.allergies.length > 0 ? <AllergyTag allergies={p.allergies} /> : <span className={cx(pill, "bg-mute text-ink-2")}>{tx("لا توجد حساسية مسجلة", "No allergies recorded")}</span>}
           </div>
           <p className="text-ink-2">
-            {f.gender(p.gender)}{f.sep}{f.age(p.birthDate)}{f.sep}{f.pair(TYPE[v.type])}
+            <FileNo no={p.fileNo} />{f.sep}{f.gender(p.gender)}{f.sep}{f.age(p.birthDate)}{f.sep}{f.pair(TYPE[v.type])}
             {p.conditions.length > 0 && `${f.sep}${p.conditions.join(f.sep)}`}
           </p>
-          {p.allergies.length > 0 ? <AllergyTag allergies={p.allergies} full /> : <p className="text-sm text-ink-3">{tx("لا توجد حساسية مسجلة", "No allergies recorded")}</p>}
         </div>
-        {children}
       </div>
+      {children}
     </header>
   );
 }
+
+const BackToday = () => {
+  const { tx } = useLang();
+  return (
+    <Link to="/" className="-my-1 inline-flex items-center gap-2 self-start font-medium text-ink-2 hover:text-ink">
+      <ArrowRight className="size-4.5 ltr:-scale-x-100" aria-hidden />
+      {tx("مرضى اليوم", "Today's patients")}
+    </Link>
+  );
+};
 
 const TEXTS = ["complaint", "findings", "diagnosis", "plan"] as const;
 type Notes = Pick<Visit, (typeof TEXTS)[number] | "followUpDays"> & Vitals;
@@ -149,9 +166,25 @@ function Editor({ page, onReload }: { page: Page; onReload: () => Promise<unknow
 
   return (
     <div className="flex flex-col gap-5">
-      <PatientHead page={page} />
+      <BackToday />
+      <PatientHead page={page} tag={<span className={cx(pill, "bg-brand-soft text-brand-ink")}>{tx("عندك الآن", "With you now")}</span>}>
+        <div className="flex items-center justify-between gap-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-card max-lg:px-4 max-lg:py-2.5">
+          <SaveNote state={state} />
+          <div className="flex gap-2.5">
+            {empty && (
+              <Button look="quiet" busy={undo.isPending} onClick={() => undo.mutate(undefined, { onError: fail })}>
+                {tx("فُتحت بالخطأ", "Opened by mistake")}
+              </Button>
+            )}
+            <Button look="main" disabled={state === "conflict"} onClick={() => void askSign()}>
+              <Check className="size-4.5" aria-hidden />
+              {tx("إنهاء الزيارة", "Finish the visit")}
+            </Button>
+          </div>
+        </div>
+      </PatientHead>
       {state === "conflict" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-carton bg-red px-5 py-3 font-medium text-white">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-red px-5 py-3 font-medium text-white">
           {tx("الزيارة تغيّرت في نافذة أخرى. ما كتبته هنا بعد ذلك لم يُحفظ.", "This visit changed in another window. What you wrote here after that was not saved.")}
           <Button size="sm" onClick={() => void onReload().then(() => window.location.reload())}>
             {tx("حمّل آخر نسخة", "Load the latest")}
@@ -159,65 +192,50 @@ function Editor({ page, onReload }: { page: Page; onReload: () => Promise<unknow
         </div>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-5 rounded-carton bg-carton p-5 sm:p-7">
-            {assistant && <Tidy onFill={(out) => edit(Object.fromEntries(TEXTS.filter((k) => out[k]).map((k) => [k, notes[k].trim() ? `${notes[k].trim()}\n${out[k]}` : out[k]])))} />}
-            <Field label={tx("شكوى المريض", "Complaint")}>{(p) => <textarea {...p} rows={2} className="field" value={notes.complaint} onChange={(e) => edit({ complaint: e.target.value })} />}</Field>
-            <fieldset>
-              <legend className="mb-1.5 text-sm font-medium text-ink-2">{tx("القياسات", "Measurements")}</legend>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                {VITALS.map((v) => (
-                  <VitalInput key={v.key} spec={v} value={notes[v.key]} onChange={(n) => edit({ [v.key]: n })} />
-                ))}
+      <div className="grid gap-5 max-lg:pb-16 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card title={tx("الكشف", "Consultation")}>
+            <div className="flex flex-col gap-5">
+              {assistant && <Tidy onFill={(out) => edit(Object.fromEntries(TEXTS.filter((k) => out[k]).map((k) => [k, notes[k].trim() ? `${notes[k].trim()}\n${out[k]}` : out[k]])))} />}
+              <fieldset>
+                <legend className="sr-only">{tx("القياسات", "Measurements")}</legend>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-6 xl:max-side:grid-cols-3">
+                  {VITALS.map((v) => (
+                    <VitalInput key={v.key} spec={v} value={notes[v.key]} onChange={(n) => edit({ [v.key]: n })} />
+                  ))}
+                </div>
+              </fieldset>
+              <div className="grid gap-x-5 gap-y-5 lg:grid-cols-2">
+                <Field label={tx("شكوى المريض", "Complaint")}>{(p) => <textarea {...p} rows={3} className="field" value={notes.complaint} onChange={(e) => edit({ complaint: e.target.value })} />}</Field>
+                <Field label={tx("الفحص", "Findings")}>{(p) => <textarea {...p} rows={3} className="field" value={notes.findings} onChange={(e) => edit({ findings: e.target.value })} />}</Field>
+                <Field label={tx("التشخيص", "Diagnosis")} error={missing ? tx("اكتب التشخيص قبل التوقيع", "Write the diagnosis before signing") : undefined}>
+                  {(p) => <textarea {...p} id="diagnosis" aria-label={tx("التشخيص", "Diagnosis")} rows={2} className="field font-semibold" value={notes.diagnosis} onChange={(e) => edit({ diagnosis: e.target.value.replace(/\n/g, " ") })} />}
+                </Field>
+                <Field label={tx("الخطة", "Plan")}>{(p) => <textarea {...p} rows={2} className="field" value={notes.plan} onChange={(e) => edit({ plan: e.target.value })} />}</Field>
               </div>
-            </fieldset>
-            <Field label={tx("الفحص", "Findings")}>{(p) => <textarea {...p} rows={3} className="field" value={notes.findings} onChange={(e) => edit({ findings: e.target.value })} />}</Field>
-            <Field label={tx("التشخيص", "Diagnosis")} error={missing ? tx("اكتب التشخيص قبل التوقيع", "Write the diagnosis before signing") : undefined}>
-              {(p) => <input {...p} id="diagnosis" aria-label={tx("التشخيص", "Diagnosis")} className="field !min-h-12 !text-lg font-medium" value={notes.diagnosis} onChange={(e) => edit({ diagnosis: e.target.value })} />}
-            </Field>
-            <Field label={tx("الخطة", "Plan")}>{(p) => <textarea {...p} rows={2} className="field" value={notes.plan} onChange={(e) => edit({ plan: e.target.value })} />}</Field>
-          </section>
-
-          <section className="flex flex-col gap-4 rounded-carton bg-carton p-5 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl font-semibold">{tx("الوصفة", "Prescription")}</h2>
-              <AllergyTag allergies={patient.allergies} />
             </div>
-            <RxEditor value={rx} allergies={patient.allergies} onChange={editRx} last={lastRx} />
-          </section>
+          </Card>
 
-          <section className="rounded-carton bg-carton p-5 sm:p-7">
+          <Card title={tx("الوصفة", "Prescription")}>
+            <RxEditor value={rx} allergies={patient.allergies} onChange={editRx} last={lastRx} />
+          </Card>
+
+          <Card>
             <FollowUp value={notes.followUpDays} onChange={(followUpDays) => edit({ followUpDays })} />
-          </section>
+          </Card>
         </div>
 
-        <aside className="flex flex-col gap-3 xl:sticky xl:top-5">
-          <h2 className="font-semibold">{tx("الزيارات السابقة", "Earlier visits")}</h2>
+        <Card title={tx("الزيارات السابقة", "Earlier visits")} className="self-start xl:sticky xl:top-48">
           {history.length === 0 ? (
-            <p className="rounded-carton bg-carton px-4 py-4 text-ink-2">{tx("هذه أول زيارة للعيادة.", "First visit to the clinic.")}</p>
+            <p className="text-ink-2">{tx("هذه أول زيارة للعيادة.", "First visit to the clinic.")}</p>
           ) : (
-            <ol className="flex flex-col gap-2 xl:max-h-[70dvh] xl:overflow-y-auto">
+            <ol className="flex flex-col gap-2.5 xl:max-h-[calc(100dvh-19rem)] xl:overflow-y-auto">
               {history.map((v, i) => (
-                <VisitCard key={v.id} visit={v} open={i === 0} />
+                <VisitCard key={v.id} visit={v} open={i === 0} slim />
               ))}
             </ol>
           )}
-        </aside>
-      </div>
-
-      <div className="sticky bottom-19 z-20 flex flex-wrap items-center justify-between gap-3 rounded-carton bg-carton px-4 py-3 shadow-lift lg:bottom-4 sm:px-6">
-        <SaveNote state={state} />
-        <div className="flex gap-2">
-          {empty && (
-            <Button look="quiet" busy={undo.isPending} onClick={() => undo.mutate(undefined, { onError: fail })}>
-              {tx("فُتحت بالخطأ", "Opened by mistake")}
-            </Button>
-          )}
-          <Button look="main" disabled={state === "conflict"} onClick={() => void askSign()}>
-            {tx("إنهاء الزيارة", "Finish the visit")}
-          </Button>
-        </div>
+        </Card>
       </div>
 
       {signing && (
@@ -248,7 +266,7 @@ function Editor({ page, onReload }: { page: Page; onReload: () => Promise<unknow
             ) : (
               <p className="text-ink-2">{tx("بدون وصفة.", "No prescription.")}</p>
             )}
-            {blocked && <p className="rounded-[3px] bg-red px-3 py-2 font-medium text-white">{tx("في الوصفة دواء عند المريض حساسية منه. غيّره، أو اكتب سبب صرفه.", "The prescription has a medicine this patient is allergic to. Change it, or write the reason.")}</p>}
+            {blocked && <p className="rounded-field bg-red px-3.5 py-2.5 font-medium text-white">{tx("في الوصفة دواء عند المريض حساسية منه. غيّره، أو اكتب سبب صرفه.", "The prescription has a medicine this patient is allergic to. Change it, or write the reason.")}</p>}
             <p className="text-ink-2">{tx("بعد التوقيع لا تُعدّل الزيارة، ويمكن إضافة ملحق تحتها. وينتقل المريض إلى المحاسبة.", "A signed visit is not edited, but you can add a note below it. The patient moves to the desk to pay.")}</p>
           </div>
         </Dialog>
@@ -300,17 +318,11 @@ function FollowUp({ value, onChange }: { value: number | null; onChange: (n: num
     [90, tx("3 أشهر", "3 months")]
   ];
   return (
-    <fieldset>
-      <legend className="mb-3 text-xl font-semibold">{tx("المراجعة بعد", "Follow-up in")}</legend>
-      <div className="flex flex-wrap gap-1.5">
+    <fieldset className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <legend className="float-start text-title font-semibold max-sm:mb-1">{tx("المراجعة بعد", "Follow-up in")}</legend>
+      <div className="flex flex-wrap gap-2">
         {options.map(([n, label]) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={value === n}
-            onClick={() => onChange(n)}
-            className={cx("min-h-10.5 rounded-full border px-4 text-sm font-medium transition-colors", value === n ? "border-green bg-green text-white" : "border-line-2 bg-carton text-ink-2 hover:border-ink-3 hover:text-ink")}
-          >
+          <button key={label} type="button" aria-pressed={value === n} onClick={() => onChange(n)} className={chip(value === n, "min-h-10.5 px-4")}>
             {label}
           </button>
         ))}
@@ -323,8 +335,8 @@ function SaveNote({ state }: { state: SaveState }) {
   const { tx } = useLang();
   const bad = state === "failed" || state === "conflict";
   return (
-    <p role="status" className={cx("flex items-center gap-2 text-sm", bad ? "font-medium text-red" : "text-ink-2")}>
-      {state === "saved" ? <Check className="size-4 text-green" aria-hidden /> : bad ? <CloudOff className="size-4" aria-hidden /> : <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+    <p role="status" className={cx("flex items-center gap-2 text-sm", bad ? "font-medium text-red-ink" : "text-ink-2")}>
+      {state === "saved" ? <Check className="size-4 text-done-ink" aria-hidden /> : bad ? <CloudOff className="size-4" aria-hidden /> : <LoaderCircle className="size-4 animate-spin" aria-hidden />}
       {state === "saved" ? tx("كل شيء محفوظ", "Everything is saved") : bad ? tx("لم يُحفظ بعد. لا تغلق الصفحة.", "Not saved yet. Keep this page open.") : tx("جارٍ الحفظ", "Saving")}
     </p>
   );
@@ -350,14 +362,14 @@ function Tidy({ onFill }: { onFill: (out: Record<(typeof TEXTS)[number], string>
     }
   };
   return (
-    <details className="rounded-carton border border-line bg-ground/60">
-      <summary className="flex min-h-12 items-center gap-2 px-4 font-medium text-green-deep">
+    <details className="rounded-card bg-brand-soft">
+      <summary className="flex min-h-12 list-none items-center gap-2.5 px-4 font-medium text-brand-ink">
         <Sparkles className="size-4.5" aria-hidden />
         {tx("اكتب بسرعة، ورِفق يوزّعها على الخانات", "Write quickly, and Rifq sorts it into the boxes")}
       </summary>
       <form onSubmit={(e) => void run(e)} className="flex flex-col items-start gap-3 px-4 pb-4">
         <textarea className="field" rows={3} maxLength={3000} value={text} onChange={(e) => setText(e.target.value)} aria-label={tx("ملاحظات سريعة", "Quick notes")} placeholder={tx("مثال: صداع من يومين مع غثيان، الضغط 130/85، شقيقة، راحة وسوائل", "For example: headache for two days with nausea, BP 130/85, migraine, rest and fluids")} />
-        <Button look="soft" type="submit" busy={busy} disabled={!text.trim()}>
+        <Button look="main" type="submit" busy={busy} disabled={!text.trim()}>
           {tx("وزّع الملاحظات", "Sort my notes")}
         </Button>
       </form>
@@ -381,87 +393,108 @@ function Signed({ page }: { page: Page }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PatientHead page={page}>
-        <p className="rounded-full bg-green-soft px-4 py-1.5 font-medium text-green-deep">
-          {tx("موقّعة", "Signed")} {f.date(v.signedAt ?? v.startedAt)}{f.sep}{f.time(v.signedAt ?? v.startedAt)}
-        </p>
-      </PatientHead>
-
-      {isToday && (
-        <div className="flex flex-wrap items-center gap-2 rounded-carton bg-carton px-5 py-4 sm:px-7">
-          {next && next.patient.id !== patient.id ? (
-            <Button look="main" busy={busyId === next.id} onClick={() => start({ appointmentId: next.id })}>
-              {tx(`التالي: ${name(next.patient)}`, `Next: ${name(next.patient)}`)}
-            </Button>
-          ) : (
-            <Link to="/" className={buttonClass({ look: "main" })}>
-              {tx("الرجوع إلى اليوم", "Back to today")}
-            </Link>
-          )}
-          {v.followUpDays && <FollowUpButton patient={patient} days={v.followUpDays} from={dayOf(v.startedAt)} onBook={(book) => setOpen({ book })} />}
-        </div>
-      )}
-
-      <ol>
-        <VisitCardFull visit={v} />
-      </ol>
-
-      <section className="rounded-carton bg-carton p-5 sm:p-7">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">{tx("الوصفات", "Prescriptions")}</h2>
-          <Button size="sm" look="soft" onClick={() => setOpen("rx")}>
-            {tx("وصفة جديدة", "New prescription")}
-          </Button>
-        </div>
-        {issued.length === 0 && <p className="text-ink-2">{tx("لم تُكتب وصفة في هذه الزيارة.", "No prescription was written in this visit.")}</p>}
-        {issued.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-line py-4 first-of-type:border-t-0">
-            <div className={cx(r.voidedAt && "text-ink-3")}>
-              <p className="font-semibold">
-                {tx("رقم", "No.")} {r.rxNo}
-              </p>
-              <ul className={cx(r.voidedAt && "line-through")}>
-                {r.items.map((i, n) => (
-                  <li key={n}>
-                    <RxLine item={i} note />
-                  </li>
-                ))}
-              </ul>
-              {r.overrideReason && <p className="text-red">{tx("صُرفت رغم الحساسية:", "Given despite the allergy:")} {r.overrideReason}</p>}
-              {r.voidedAt && <p>{tx("ملغاة:", "Cancelled:")} {r.voidReason}</p>}
-            </div>
-            {!r.voidedAt && (
-              <div className="flex gap-2">
-                <a href={`/print/rx/${r.id}`} target="_blank" rel="noreferrer" className={buttonClass({ size: "sm" })}>
-                  <Printer className="size-4" aria-hidden />
-                  {tx("طباعة", "Print")}
-                </a>
-                <Button size="sm" look="quiet" className="hover:text-red" onClick={() => setOpen({ void: r })}>
-                  {tx("إلغاء الوصفة", "Cancel it")}
-                </Button>
-              </div>
+      <BackToday />
+      <PatientHead
+        page={page}
+        tag={
+          <span className={cx(pill, "bg-done-soft text-done-ink")}>
+            {tx("موقّعة", "Signed")} {f.date(v.signedAt ?? v.startedAt)}{f.sep}{f.time(v.signedAt ?? v.startedAt)}
+          </span>
+        }
+      >
+        {isToday && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {v.followUpDays && <FollowUpButton patient={patient} days={v.followUpDays} from={dayOf(v.startedAt)} onBook={(book) => setOpen({ book })} />}
+            {next && next.patient.id !== patient.id && (
+              <Button look="main" busy={busyId === next.id} onClick={() => start({ appointmentId: next.id })}>
+                {tx(`التالي: ${name(next.patient)}`, `Next: ${name(next.patient)}`)}
+              </Button>
             )}
           </div>
-        ))}
-      </section>
+        )}
+      </PatientHead>
 
-      <section className="rounded-carton bg-carton p-5 sm:p-7">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">{tx("ملحقات", "Added notes")}</h2>
-          <Button size="sm" look="soft" onClick={() => setOpen("note")}>
-            {tx("إضافة ملحق", "Add a note")}
-          </Button>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card title={tx("الكشف", "Consultation")}>
+            <Summary visit={v} />
+          </Card>
+          <Card
+            title={tx("الوصفات", "Prescriptions")}
+            action={
+              <Button size="sm" look="soft" onClick={() => setOpen("rx")}>
+                <Plus className="size-4" aria-hidden />
+                {tx("وصفة جديدة", "New prescription")}
+              </Button>
+            }
+          >
+            {issued.length === 0 && <p className="text-ink-2">{tx("لم تُكتب وصفة في هذه الزيارة.", "No prescription was written in this visit.")}</p>}
+            {issued.map((r) => (
+              <div key={r.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-line py-4 first-of-type:border-t-0 first-of-type:pt-1 last:pb-0">
+                <div className={cx("min-w-0", r.voidedAt && "text-ink-3")}>
+                  <p className="text-sm text-ink-3">
+                    {tx("وصفة", "Prescription")} {r.rxNo}
+                  </p>
+                  <ul className={cx("flex flex-col gap-1", r.voidedAt && "line-through")}>
+                    {r.items.map((i, n) => (
+                      <li key={n}>
+                        <RxLine item={i} note />
+                      </li>
+                    ))}
+                  </ul>
+                  {r.advice && <p className="mt-1 text-ink-2">{r.advice}</p>}
+                  {r.overrideReason && <p className="mt-1 text-red-ink">{tx("صُرفت رغم الحساسية:", "Given despite the allergy:")} {r.overrideReason}</p>}
+                  {r.voidedAt && <p className="mt-1">{tx("ملغاة:", "Cancelled:")} {r.voidReason}</p>}
+                </div>
+                {!r.voidedAt && (
+                  <div className="flex gap-2">
+                    <a href={`/print/rx/${r.id}`} target="_blank" rel="noreferrer" className={buttonClass({ size: "sm" })}>
+                      <Printer className="size-4" aria-hidden />
+                      {tx("طباعة", "Print")}
+                    </a>
+                    <Button size="sm" look="quiet" className="hover:text-red-ink" onClick={() => setOpen({ void: r })}>
+                      {tx("إلغاء الوصفة", "Cancel it")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </Card>
         </div>
-        {v.addenda.length === 0 && <p className="text-ink-2">{tx("لم يُضف شيء بعد التوقيع.", "Nothing was added after signing.")}</p>}
-        {v.addenda.map((a) => (
-          <div key={a.id} className="border-t border-line py-3 first-of-type:border-t-0">
-            <p className="whitespace-pre-line">{a.body}</p>
-            <p className="text-sm text-ink-3">
-              {lang === "ar" ? a.authorAr : a.authorEn || a.authorAr}{f.sep}{f.date(a.createdAt)} {f.time(a.createdAt)}
-            </p>
-          </div>
-        ))}
-      </section>
+
+        <div className="grid content-start gap-5 md:max-xl:grid-cols-2">
+          <Card
+            title={tx("ملحقات", "Added notes")}
+            action={
+              <Button size="sm" look="soft" onClick={() => setOpen("note")}>
+                <NotebookPen className="size-4" aria-hidden />
+                {tx("إضافة ملحق", "Add a note")}
+              </Button>
+            }
+          >
+            {v.addenda.length === 0 && <p className="text-ink-2">{tx("لم يُضف شيء بعد التوقيع.", "Nothing was added after signing.")}</p>}
+            {v.addenda.map((a) => (
+              <div key={a.id} className="border-t border-line py-3 first-of-type:border-t-0 first-of-type:pt-0 last:pb-0">
+                <p className="whitespace-pre-line">{a.body}</p>
+                <p className="text-sm text-ink-3">
+                  {lang === "ar" ? a.authorAr : a.authorEn || a.authorAr}{f.sep}{f.date(a.createdAt)} {f.time(a.createdAt)}
+                </p>
+              </div>
+            ))}
+          </Card>
+          <Card title={tx("الزيارات السابقة", "Earlier visits")}>
+            {page.history.length === 0 ? (
+              <p className="text-ink-2">{tx("هذه أول زيارة للعيادة.", "First visit to the clinic.")}</p>
+            ) : (
+              <ol className="flex flex-col gap-2.5">
+                {page.history.slice(0, 4).map((h) => (
+                  <VisitCard key={h.id} visit={h} slim />
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
+      </div>
 
       {open === "note" && <OneText title={tx("إضافة ملحق", "Add a note")} label={tx("الملحق", "Note")} path={`/visits/${v.id}/addenda`} field="body" done={tx("أُضيف الملحق", "Note added")} onClose={() => setOpen(null)} />}
       {open === "rx" && <NewRx page={page} onClose={() => setOpen(null)} />}
@@ -471,28 +504,41 @@ function Signed({ page }: { page: Page }) {
   );
 }
 
-function VisitCardFull({ visit: v }: { visit: Visit }) {
+function Summary({ visit: v }: { visit: Visit }) {
   const { tx } = useLang();
-  const f = useFormat();
+  const taken = VITALS.filter((x) => v[x.key] !== null);
   const rows: [string, string][] = [
-    [tx("الشكوى", "Complaint"), v.complaint],
-    [tx("القياسات", "Measurements"), VITALS.filter((x) => v[x.key] !== null).map((x) => `${tx(x.ar, x.en)} ${v[x.key]}`).join(f.sep)],
-    [tx("الفحص", "Findings"), v.findings],
     [tx("التشخيص", "Diagnosis"), v.diagnosis],
+    [tx("الشكوى", "Complaint"), v.complaint],
+    [tx("الفحص", "Findings"), v.findings],
     [tx("الخطة", "Plan"), v.plan],
     [tx("المراجعة", "Follow-up"), v.followUpDays ? tx(`بعد ${arCount(v.followUpDays, "يوم", "يومين", "أيام", "يومًا")}`, `in ${v.followUpDays} days`) : ""]
   ];
   return (
-    <li className="rounded-carton bg-carton p-5 sm:p-7">
-      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-[8rem_1fr]">
-        {rows.filter(([, text]) => text.trim()).map(([k, text]) => (
-          <div key={k} className="sm:contents">
-            <dt className="text-ink-3">{k}</dt>
-            <dd className="max-w-[70ch] whitespace-pre-line">{text}</dd>
+    <div className="flex flex-col gap-5">
+      {taken.length > 0 && (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          {taken.map((x) => (
+            <div key={x.key} className="rounded-field bg-ground px-3.5 py-2.5">
+              <dt className="text-sm text-ink-3">{tx(x.ar, x.en)}</dt>
+              <dd className="font-semibold">
+                <bdi dir="ltr">
+                  {v[x.key]} <span className="text-sm font-normal text-ink-3">{x.unit}</span>
+                </bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <dl className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
+        {rows.filter(([, text]) => text.trim()).map(([k, text], i) => (
+          <div key={k}>
+            <dt className="text-sm text-ink-3">{k}</dt>
+            <dd className={cx("max-w-[70ch] whitespace-pre-line", i === 0 && "font-semibold")}>{text}</dd>
           </div>
         ))}
       </dl>
-    </li>
+    </div>
   );
 }
 

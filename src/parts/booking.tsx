@@ -62,7 +62,7 @@ export function BookingDialog({ walkIn, patient: given, startsAt: givenTime, day
         <PatientPicker onPick={setPatient} onNew={setRegistering} />
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex items-start justify-between gap-3 rounded-field bg-ground px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-ground px-4 py-3">
             <div className="flex min-w-0 flex-col items-start gap-2">
               <PersonLine patient={patient} />
               <AllergyTag allergies={patient.allergies} />

@@ -1,4 +1,4 @@
-import { Plus, Printer, Trash2 } from "lucide-react";
+import { CircleCheckBig, Plus, Printer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { PAY_METHODS, type PayMethod } from "../../shared/flow.js";
 import { formatRiyals, invoiceTotals, parseRiyals } from "../../shared/money.js";
@@ -7,7 +7,7 @@ import { send, useChange, useInvoice } from "../lib/api.js";
 import { fieldText, problemText } from "../lib/errors.js";
 import { METHOD, useFormat } from "../lib/format.js";
 import { useLang } from "../lib/lang.js";
-import { Button, buttonClass, Choice, cx, Dialog, Field, Loading, Money, PersonLine } from "../ui/kit.js";
+import { Button, buttonClass, Choice, cx, Dialog, Field, Loading, Money, PersonLine, pill } from "../ui/kit.js";
 import { useToast } from "../ui/toast.js";
 
 /** One bill: what it is for, what was paid, and taking the rest. */
@@ -19,7 +19,7 @@ export function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void
   return (
     <Dialog title={data ? tx(`فاتورة ${data.invoiceNo}`, `Bill ${data.invoiceNo}`) : tx("فاتورة", "Bill")} onClose={onClose}>
       {!data ? (
-        invoice.isError ? <p className="text-red">{problemText(invoice.error, tx)}</p> : <Loading rows={4} />
+        invoice.isError ? <p className="text-red-ink">{problemText(invoice.error, tx)}</p> : <Loading rows={4} />
       ) : editing ? (
         <EditLines invoice={data} onDone={() => setEditing(false)} />
       ) : (
@@ -27,6 +27,13 @@ export function InvoiceDialog({ id, onClose }: { id: string; onClose: () => void
       )}
     </Dialog>
   );
+}
+
+export function PaidTag({ bill }: { bill: Pick<Invoice, "due" | "paid"> }) {
+  const { tx } = useLang();
+  if (bill.due <= 0) return <span className={cx(pill, "bg-done-soft text-done-ink")}>{tx("مدفوعة", "Paid")}</span>;
+  if (bill.paid > 0) return <span className={cx(pill, "bg-wait-soft text-wait-ink")}>{tx("دُفع جزء", "Part paid")}</span>;
+  return <span className={cx(pill, "bg-red-soft text-red-ink")}>{tx("لم تُدفع", "Not paid")}</span>;
 }
 
 function Bill({ invoice, onEdit }: { invoice: Invoice; onEdit: () => void }) {
@@ -37,9 +44,12 @@ function Bill({ invoice, onEdit }: { invoice: Invoice; onEdit: () => void }) {
     <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-3">
         <PersonLine patient={invoice.patient} big />
-        <span className="text-sm text-ink-3">{f.date(invoice.createdAt)}</span>
+        <span className="flex flex-col items-end gap-1">
+          <PaidTag bill={invoice} />
+          <span className="text-sm whitespace-nowrap text-ink-3">{f.date(invoice.createdAt)}</span>
+        </span>
       </div>
-      <div>
+      <div className="rounded-card border border-line px-4 py-2.5">
         {invoice.lines.map((l, i) => (
           <div key={i} className={row}>
             <span>{lang === "ar" ? l.label : l.labelEn || l.label}</span>
@@ -67,7 +77,7 @@ function Bill({ invoice, onEdit }: { invoice: Invoice; onEdit: () => void }) {
       </div>
 
       {invoice.payments.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-field bg-ground px-4 py-2">
+        <ul className="flex flex-col gap-1 rounded-card bg-ground px-4 py-2.5">
           {invoice.payments.map((p) => (
             <PaymentRow key={p.id} payment={p} />
           ))}
@@ -77,7 +87,10 @@ function Bill({ invoice, onEdit }: { invoice: Invoice; onEdit: () => void }) {
       {invoice.due > 0 ? (
         <PayForm key={invoice.due} invoice={invoice} />
       ) : (
-        <p className="rounded-field bg-green-soft px-4 py-3 font-medium text-green-deep">{tx("مدفوعة بالكامل", "Paid in full")}</p>
+        <p className="flex items-center gap-2 rounded-field bg-done-soft px-4 py-3 font-medium text-done-ink">
+          <CircleCheckBig className="size-5" aria-hidden />
+          {tx("مدفوعة بالكامل", "Paid in full")}
+        </p>
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
@@ -118,7 +131,7 @@ function PaymentRow({ payment }: { payment: Invoice["payments"][number] }) {
           </span>
         </span>
         {!payment.voidedAt && !asking && (
-          <button type="button" className="min-h-9 shrink-0 rounded-full px-3 text-sm text-ink-2 hover:bg-ink/8 hover:text-red" onClick={() => setAsking(true)}>
+          <button type="button" className="min-h-9 shrink-0 rounded-field px-3 text-sm text-ink-2 hover:bg-mute hover:text-red-ink" onClick={() => setAsking(true)}>
             {tx("إلغاء الدفعة", "Cancel payment")}
           </button>
         )}
